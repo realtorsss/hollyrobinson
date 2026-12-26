@@ -13,11 +13,11 @@
   const askUrl = h => `index.html?home=${encodeURIComponent(h.id)}#contact`;
 
   const photo = (h, sizes, lazy) => `<button class="shot" type="button" data-photo="${esc(h.id)}" aria-label="Enlarge photo of ${esc(h.street)}">
-    <img src="images/listings/${esc(h.photo)}-720.webp" srcset="images/listings/${esc(h.photo)}-720.webp 720w, images/listings/${esc(h.photo)}.webp 1350w" sizes="${sizes}" width="1350" height="900" alt="${esc(h.alt)}"${lazy ? ' loading="lazy"' : ""}>
+    <img src="images/listings/${esc(h.photo)}-720.webp" srcset="images/listings/${esc(h.photo)}-720.webp 720w, images/listings/${esc(h.photo)}.webp 1170w" sizes="${sizes}" width="1350" height="900" alt="${esc(h.alt)}"${lazy ? ' loading="lazy"' : ""}>
     <span class="tag ${h.status === "active" ? "active" : ""}">${h.status === "active" ? "For sale" : "Sold " + day(h.sold)}</span></button>`;
   const spec = h => `<ul class="spec"><li>${plural(h.beds, "bed")}</li><li>${plural(h.baths, "bath")}</li><li><b>${h.sqft.toLocaleString("en-US")}</b> sq ft</li></ul>`;
   const card = (h, sizes) => `<article class="home" id="${esc(h.id)}">${photo(h, sizes, true)}
-    <h3>${usd(h.price)}</h3><p class="addr">${esc(h.street)}<br>${esc(h.city)}, WA ${esc(h.zip)}</p>${spec(h)}
+    <h3>${usd(h.price)}</h3><p class="addr">${esc(h.street)}<br>${esc(h.city)}, WA ${esc(h.zip)}</p>${spec(h)}${h.status === "sold" ? `<p class="side">Holly represented the ${h.side}</p>` : ""}
     <p class="links"><a href="${askUrl(h)}">${h.status === "active" ? "Ask about this home" : "Ask about homes like this"}</a><a href="${mapUrl(h)}" target="_blank" rel="noopener">Map</a></p></article>`;
 
   const row = h => `<li><div><b>${esc(h.street)}</b>${esc(h.city)}, WA ${esc(h.zip)}</div><span>${h.side === "buyer" ? "Represented the buyer" : "Represented the seller"}</span><span>${day(h.sold)}</span><strong>${usd(h.price)}</strong></li>`;
@@ -72,15 +72,24 @@
   if (sold) sold.innerHTML = homes.filter(h => h.status === "sold" && h.photo).sort((a, b) => b.sold.localeCompare(a.sold)).slice(0, 3).map(h => card(h, "(max-width:760px) 92vw, 400px")).join("");
 
   /* closed sales */
-  const deals = {
-    all: { seller: { n: 7, total: 3455000, lo: 330000, hi: 775000 }, buyer: { n: 9, total: 5649245, lo: 170000, hi: 1040000 } },
-    recent: { seller: { n: 2, total: 1305000, lo: 530000, hi: 775000 }, buyer: { n: 3, total: 1943000, lo: 170000, hi: 1040000 } }
+  // "1 year" and "2 years" run from the start of the quarter that many years before
+  // the newest sale, the same way Homes.com counts them.
+  const closed = homes.filter(h => h.status === "sold");
+  const newest = closed.map(h => h.sold).sort().pop() || "";
+  const dealsFor = years => {
+    const [y, m] = newest.split("-").map(Number);
+    const from = `${y - years}-${String(m - (m - 1) % 3).padStart(2, "0")}-01`;
+    const sum = side => {
+      const p = closed.filter(h => h.side === side && h.sold >= from).map(h => h.price);
+      return { n: p.length, total: p.reduce((a, b) => a + b, 0), lo: Math.min(...p), hi: Math.max(...p) };
+    };
+    return { seller: sum("seller"), buyer: sum("buyer") };
   };
   const results = $("#results");
   if (results) {
     const at = v => (v - 50000) / 1100000 * 100 + "%";
     const show = key => {
-      const d = deals[key], n = d.seller.n + d.buyer.n, total = d.seller.total + d.buyer.total;
+      const d = dealsFor(+key), n = d.seller.n + d.buyer.n, total = d.seller.total + d.buyer.total;
       $("#n").textContent = n;
       $("#total").textContent = short(total);
       $("#mean").textContent = short(total / n);
@@ -99,7 +108,7 @@
       $$(".seg button", results).forEach(b => b.setAttribute("aria-pressed", b.dataset.range === key));
     };
     $(".seg", results).addEventListener("click", e => e.target.dataset.range && show(e.target.dataset.range));
-    show("all");
+    show("2");
   }
 
   /* homes page */
@@ -114,7 +123,7 @@
       const bare = rows.filter(h => !h.photo);
       $("#more").hidden = !bare.length;
       $("#rows").innerHTML = bare.map(row).join("");
-      list.innerHTML = rows.filter(h => h.photo).map(h => card(h, "(max-width:1000px) 92vw, 610px")).join("") || `<p class="none">Nothing for sale here right now. <a href="index.html#contact">Tell Holly what you're looking for.</a></p>`;
+      list.innerHTML = rows.filter(h => h.photo).map(h => card(h, "(max-width:760px) 92vw, 400px")).join("") || `<p class="none">Nothing for sale here right now. <a href="index.html#contact">Tell Holly what you're looking for.</a></p>`;
       $("#count").textContent = `${rows.length} home${rows.length === 1 ? "" : "s"} shown`;
       $$(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === want));
     };

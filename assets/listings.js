@@ -1,22 +1,62 @@
-// Every home on the site comes from this list. Add, edit or remove an entry here
-// and both the home page and homes.html update.
+// Every home on the site comes from this list. Add, edit or remove an entry here and
+// the home page, homes.html and the closed-sales totals all update.
 //
 // status: "active" or "sold". For a sold home, set sold: "YYYY-MM-DD".
+// side:   "seller" or "buyer", whoever Holly represented.
 // photo:  file name in images/listings without the extension. Each photo needs
-//         two files: <photo>.webp (about 1350px wide) and <photo>-720.webp (720px wide).
-//
-// A home with no photo yet shows as a line under "More closed sales". Those need only
-// id, status, sold, side ("seller" or "buyer", whoever Holly represented), price and address.
-// Add beds, baths, sqft, photo and alt to turn one into a full card.
+//         two files: <photo>.webp (about 1200px wide) and <photo>-720.webp (720px wide).
+//         A sold home with no photo shows as a line under "More closed sales".
 window.LISTINGS = [
-  { id: "federal-way-280th", status: "sold", sold: "2026-12-10", side: "seller", price: 775000, street: "2396 S 280th Pl", city: "Federal Way", zip: "98003" },
-  { id: "bremerton-naval", status: "sold", sold: "2026-11-06", side: "buyer", price: 170000, street: "1588 Naval Ave #2", city: "Bremerton", zip: "98312" },
-  { id: "bremerton-faith", status: "sold", sold: "2026-09-21", side: "buyer", price: 733000, street: "3929 Faith Pl NW", city: "Bremerton", zip: "98312" },
-  { id: "tacoma-a-st", status: "sold", sold: "2026-08-13", side: "buyer", price: 1040000, street: "3637 A St", city: "Tacoma", zip: "98418" },
+  {
+    id: "federal-way-280th",
+    status: "sold",
+    sold: "2026-12-10",
+    side: "seller",
+    price: 775000,
+    street: "2396 S 280th Pl",
+    city: "Federal Way",
+    zip: "98003",
+    beds: 3,
+    baths: 2.5,
+    sqft: 2360,
+    photo: "federal-way-2396-s-280th-pl",
+    alt: "Pale gray two-story house with a steep gabled roof, a red maple and an attached garage"
+  },
+  {
+    id: "bremerton-naval",
+    status: "sold",
+    sold: "2026-11-06",
+    side: "buyer",
+    price: 170000,
+    street: "1588 Naval Ave Unit 2",
+    city: "Bremerton",
+    zip: "98312",
+    beds: 2,
+    baths: 2,
+    sqft: 972,
+    photo: "bremerton-1588-naval-ave-unit-2",
+    alt: "Aerial view at sunset of low condo buildings beside a marina, with mountains behind"
+  },
+  {
+    id: "bremerton-faith",
+    status: "sold",
+    sold: "2026-09-21",
+    side: "buyer",
+    price: 733000,
+    street: "3929 Faith Pl NW",
+    city: "Bremerton",
+    zip: "98312",
+    beds: 4,
+    baths: 3,
+    sqft: 3964,
+    photo: "bremerton-3929-faith-pl",
+    alt: "Green house with a wide covered front porch, chairs and a star on the gable"
+  },
   {
     id: "federal-way-350th",
     status: "sold",
     sold: "2026-08-31",
+    side: "seller",
     price: 530000,
     street: "1622 SW 350th St",
     city: "Federal Way",
@@ -28,9 +68,40 @@ window.LISTINGS = [
     alt: "Green single-story house with a brick chimney, a front bench and a shaded lawn"
   },
   {
+    id: "tacoma-a-st",
+    status: "sold",
+    sold: "2026-08-13",
+    side: "buyer",
+    price: 1040000,
+    street: "3637 A St",
+    city: "Tacoma",
+    zip: "98418",
+    beds: 6,
+    baths: 4.5,
+    sqft: 4119,
+    photo: "tacoma-3637-a-st",
+    alt: "Tall navy house with a wraparound porch and steps up from the street"
+  },
+  {
+    id: "tacoma-49th",
+    status: "sold",
+    sold: "2026-07-09",
+    side: "buyer",
+    price: 320000,
+    street: "6114 N 49th St Unit B",
+    city: "Tacoma",
+    zip: "98407",
+    beds: 2,
+    baths: 1,
+    sqft: 575,
+    photo: "tacoma-6114-n-49th-st-unit-b",
+    alt: "Small navy cottage with white trim and a light blue front door"
+  },
+  {
     id: "yelm-clear-lake",
     status: "sold",
     sold: "2026-05-29",
+    side: "seller",
     price: 415000,
     street: "22221 N Clear Lake Blvd SE",
     city: "Yelm",
@@ -42,9 +113,25 @@ window.LISTINGS = [
     alt: "Blue-gray barn-roofed house with an orange door, set among tall firs"
   },
   {
+    id: "olympia-boardman",
+    status: "sold",
+    sold: "2026-05-14",
+    side: "buyer",
+    price: 780000,
+    street: "4048 Boardman Ct NW",
+    city: "Olympia",
+    zip: "98502",
+    beds: 3,
+    baths: 2,
+    sqft: 2136,
+    photo: "olympia-4048-boardman-ct",
+    alt: "Brown two-story house with a white-railed porch at the edge of the woods"
+  },
+  {
     id: "puyallup-157th",
     status: "sold",
     sold: "2026-03-25",
+    side: "seller",
     price: 410000,
     street: "8716 157th Street Ct E",
     city: "Puyallup",
@@ -56,9 +143,55 @@ window.LISTINGS = [
     alt: "White single-story house with a charcoal garage door and a wide green lawn"
   },
   {
+    id: "university-place-70th",
+    status: "sold",
+    sold: "2026-02-19",
+    side: "buyer",
+    price: 585000,
+    street: "5013 70th Avenue Ct W Unit 6A",
+    city: "University Place",
+    zip: "98467",
+    beds: 3,
+    baths: 2,
+    sqft: 1800,
+    photo: "university-place-5013-70th-ave-ct-w",
+    alt: "Gray and brick single-story home with a railed front walk and clipped shrubs"
+  },
+  {
+    id: "tacoma-30th",
+    status: "sold",
+    sold: "2025-12-09",
+    side: "buyer",
+    price: 440000,
+    street: "4612 N 30th St",
+    city: "Tacoma",
+    zip: "98407",
+    beds: 3,
+    baths: 2,
+    sqft: 954,
+    photo: "tacoma-4612-n-30th-st",
+    alt: "White cottage with dark shutters, flower boxes and a red front door"
+  },
+  {
+    id: "tacoma-50th",
+    status: "sold",
+    sold: "2025-09-05",
+    side: "buyer",
+    price: 849950,
+    street: "2707 50th Ave NE",
+    city: "Tacoma",
+    zip: "98422",
+    beds: 5,
+    baths: 3,
+    sqft: 2647,
+    photo: "tacoma-2707-50th-ave-ne",
+    alt: "Tall modern house with two levels of decks above a wooded slope"
+  },
+  {
     id: "university-place-bridgeport",
     status: "sold",
     sold: "2025-09-02",
+    side: "seller",
     price: 330000,
     street: "5527 Bridgeport Way W Unit B",
     city: "University Place",
@@ -68,5 +201,65 @@ window.LISTINGS = [
     sqft: 1441,
     photo: "university-place-5527-bridgeport-unitb",
     alt: "White two-level condo with a balcony, patio and hydrangeas beside the lawn"
+  },
+  {
+    id: "yelm-maxvale",
+    status: "sold",
+    sold: "2025-07-14",
+    side: "buyer",
+    price: 611295,
+    street: "12334 Maxvale Dr SE",
+    city: "Yelm",
+    zip: "98597",
+    beds: 3,
+    baths: 2.5,
+    sqft: 2032,
+    photo: "yelm-12334-maxvale-dr",
+    alt: "White single-story house with a three-car garage and a broad front lawn"
+  },
+  {
+    id: "tacoma-proctor",
+    status: "sold",
+    sold: "2025-05-15",
+    side: "seller",
+    price: 380000,
+    street: "2954 S Proctor St Unit 4",
+    city: "Tacoma",
+    zip: "98409",
+    beds: 3,
+    baths: 2.5,
+    sqft: 1536,
+    photo: "tacoma-2954-s-proctor-unit-4",
+    alt: "White townhouse with a bay window above a single garage"
+  },
+  {
+    id: "yelm-topaz",
+    status: "sold",
+    sold: "2025-04-29",
+    side: "seller",
+    price: 615000,
+    street: "17239 Topaz Loop SE",
+    city: "Yelm",
+    zip: "98597",
+    beds: 3,
+    baths: 2.5,
+    sqft: 2370,
+    photo: "yelm-17239-topaz-loop",
+    alt: "Lake reflecting clouds, with docks along a grassy shore"
+  },
+  {
+    id: "spanaway-86th",
+    status: "sold",
+    sold: "2025-02-20",
+    side: "buyer",
+    price: 440000,
+    street: "20110 86th Avenue Ct E",
+    city: "Spanaway",
+    zip: "98387",
+    beds: 3,
+    baths: 2,
+    sqft: 1278,
+    photo: "spanaway-20110-86th-ave-ct-e",
+    alt: "Tan single-story house with a red front door and stone porch columns"
   }
 ];
