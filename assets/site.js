@@ -3,7 +3,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const homes = window.LISTINGS || [];
   const usd = n => "$" + Math.round(n).toLocaleString("en-US");
-  const short = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(1) + "M" : "$" + Math.round(n / 1000) + "K";
+  const short = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(n < 2e6 ? 2 : 1) + "M" : "$" + Math.round(n / 1000) + "K";
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? "" : "s"}`;
   // Built from parts, because "YYYY-MM-DD" alone parses as UTC and shows a day early here.
@@ -32,44 +32,93 @@
     if (e.key === "Escape" && nav.classList.contains("open")) { setMenu(false); menu.focus(); }
   });
 
-  /* enlarged photo */
+  /* phone bar: out of the way while a form is on screen */
+  const dock = $(".dock");
+  if ($("form.ask")) new IntersectionObserver(([e]) => dock.classList.toggle("away", e.isIntersecting)).observe($("form.ask"));
+
+  /* enlarged photo, stepping through the homes on the page */
   const box = $("#photo");
-  document.addEventListener("click", e => {
-    const b = e.target.closest("[data-photo]");
-    if (!b || !box) return;
-    const h = homes.find(x => x.id === b.dataset.photo);
-    const img = $("img", box);
+  let at = 0;
+  const shots = () => $$("[data-photo]").map(b => homes.find(h => h.id === b.dataset.photo));
+  const open = i => {
+    const all = shots();
+    at = (i + all.length) % all.length;
+    const h = all[at], img = $("img", box);
     img.src = `images/listings/${h.photo}.webp`;
     img.alt = h.alt;
-    $("p", box).textContent = `${place(h)} · ${usd(h.price)}`;
-    box.showModal();
+    $("p", box).textContent = `${place(h)}, ${usd(h.price)}`;
+    if (!box.open) box.showModal();
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-photo]");
+    if (b) open($$("[data-photo]").indexOf(b));
   });
-  box?.addEventListener("click", e => { if (e.target === box || e.target.closest("button")) box.close(); });
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-step]");
+    if (b) open(at + +b.dataset.step);
+    else if (e.target === box || e.target.closest("[data-close]")) box.close();
+  });
+  box.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") open(at + 1);
+    if (e.key === "ArrowLeft") open(at - 1);
+  });
 
-  /* featured home and payment estimate */
-  const feature = $("#feature"), active = homes.find(h => h.status === "active" && h.photo);
-  if (feature && !active) $("#for-sale").remove();
-  if (feature && active) {
-    feature.innerHTML = `${photo(active, "(max-width:960px) 92vw, 720px")}
-      <div><p class="price">${usd(active.price)}</p><p class="addr">${esc(active.street)}<br>${esc(active.city)}, WA ${esc(active.zip)}</p>${spec(active)}
-      <p class="acts"><a class="btn rose" href="${askUrl(active)}" data-home="${esc(active.id)}">Ask about this home</a><a class="btn line" href="${mapUrl(active)}" target="_blank" rel="noopener">View map</a></p>
-      <div class="pay"><h3 id="payh">Estimate the monthly payment</h3><output id="monthly" for="down rate" aria-labelledby="payh"></output>
-      <div><label for="down">Down payment <b id="downv"></b><input id="down" type="range" min="0" max="50" value="20"></label>
-      <label for="rate">Interest rate <b id="ratev"></b><input id="rate" type="range" min="3" max="10" step="0.125" value="6.5"></label></div>
-      <small>Principal and interest on a 30-year fixed loan. Taxes, insurance and mortgage insurance are extra. The starting rate is an example, not a quote.</small></div></div>`;
+  const sizes = "(max-width:760px) 92vw, 400px";
+  const newestFirst = (a, b) => (b.sold || "9999").localeCompare(a.sold || "9999");
+  const sold = $("#sold");
+  if (sold) sold.innerHTML = homes.filter(h => h.photo && (sold.dataset.side ? h.side === sold.dataset.side : true)).sort(newestFirst).slice(0, 3).map(h => card(h, sizes)).join("");
+
+  /* areas */
+  const cities = {};
+  for (const h of homes.filter(h => h.status === "sold")) (cities[h.city] ??= []).push(h);
+  const byCount = Object.entries(cities).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  if ($("#cities")) $("#cities").innerHTML = byCount.map(([city, all]) => {
+    const p = all.map(h => h.price), top = all.filter(h => h.photo).sort((a, b) => b.price - a.price)[0];
+    return `<a href="homes.html?city=${encodeURIComponent(city)}">${top ? `<img src="images/listings/${esc(top.photo)}-720.webp" width="720" height="458" loading="lazy" alt="">` : ""}<b>${esc(city)}</b><span>${all.length} sale${all.length === 1 ? "" : "s"}, ${all.length === 1 ? short(p[0]) : `${short(Math.min(...p))} to ${short(Math.max(...p))}`}</span></a>`;
+  }).join("");
+
+  /* payment and tax estimates */
+  const amount = el => +el.value.replace(/[^\d.]/g, "") || 0;
+  const tidy = el => el.addEventListener("change", () => { if (el.value) el.value = usd(amount(el)); });
+  const loan = $("#loan");
+  if (loan) {
     const calc = () => {
-      const pct = +$("#down").value, apr = +$("#rate").value;
-      const loan = active.price * (1 - pct / 100), r = apr / 1200;
-      const pay = loan * r / (1 - (1 + r) ** -360);
-      $("#monthly").textContent = usd(pay) + " a month";
-      $("#downv").textContent = `${pct}% (${usd(active.price * pct / 100)})`;
-      $("#ratev").textContent = apr + "%";
+      const price = amount($("#p-price")), pct = +$("#p-down").value, apr = +$("#p-rate").value;
+      const owed = price * (1 - pct / 100), r = apr / 1200, pay = owed * r / (1 - (1 + r) ** -360) + amount($("#p-extra"));
+      $("#p-out").textContent = usd(pay);
+      $("#p-downv").textContent = pct + "%";
+      $("#p-ratev").textContent = apr + "%";
+      $("#p-cash").textContent = usd(price * pct / 100);
+      $("#p-loan").textContent = usd(owed);
+      $("#p-ask").href = `index.html?goal=buy&note=${encodeURIComponent(`I'm looking around ${usd(price)} with ${pct}% down.`)}#contact`;
     };
-    feature.addEventListener("input", calc);
+    loan.addEventListener("input", calc);
+    loan.addEventListener("submit", e => e.preventDefault());
+    tidy($("#p-price")); tidy($("#p-extra"));
     calc();
   }
-  const sold = $("#sold");
-  if (sold) sold.innerHTML = homes.filter(h => h.status === "sold" && h.photo).sort((a, b) => b.sold.localeCompare(a.sold)).slice(0, 3).map(h => card(h, "(max-width:760px) 92vw, 400px")).join("");
+  const reet = $("#reet");
+  if (reet) {
+    // State brackets for sales from January 1, 2027. Source: dor.wa.gov real estate excise tax page.
+    const brackets = [[551000, 1.1], [1551000, 1.28], [3051000, 2.75], [Infinity, 3]];
+    const calc = () => {
+      const price = amount($("#t-price"));
+      let from = 0, tax = 0, rows = "";
+      for (const [to, pct] of brackets) {
+        const part = Math.min(price, to) - from;
+        if (part <= 0) break;
+        tax += part * pct / 100;
+        rows += `<div><dt>${pct}% of ${usd(part)}</dt><dd>${usd(part * pct / 100)}</dd></div>`;
+        from = to;
+      }
+      $("#t-out").textContent = usd(tax);
+      $("#t-rows").innerHTML = rows;
+    };
+    reet.addEventListener("input", calc);
+    reet.addEventListener("submit", e => e.preventDefault());
+    tidy($("#t-price"));
+    calc();
+  }
 
   /* closed sales */
   // "1 year" and "2 years" run from the start of the quarter that many years before
@@ -85,9 +134,17 @@
     };
     return { seller: sum("seller"), buyer: sum("buyer") };
   };
+  // Counts and prices written into the page text, so they follow the list.
+  for (const el of $$("[data-stat]")) {
+    const [who, what] = el.dataset.stat.split(".");
+    const p = closed.filter(h => who === "all" || h.side === who).map(h => h.price);
+    el.textContent = what === "n" ? p.length : what === "total" ? short(p.reduce((a, b) => a + b, 0)) : `${short(Math.min(...p))} to ${short(Math.max(...p))}`;
+  }
+  if ($("#recent h2") && homes.some(h => h.status === "active")) $("#recent h2").textContent = "For sale and recently sold";
+
   const results = $("#results");
   if (results) {
-    const at = v => (v - 50000) / 1100000 * 100 + "%";
+    const pos = v => (v - 50000) / 1100000 * 100 + "%";
     const show = key => {
       const d = dealsFor(+key), n = d.seller.n + d.buyer.n, total = d.seller.total + d.buyer.total;
       $("#n").textContent = n;
@@ -97,10 +154,10 @@
         const s = d[side], el = $("#" + side), avg = s.total / s.n;
         $("p", el).textContent = `${s.n} sales, ${usd(s.total)}`;
         const [bar, mark, lo, hi] = $(".track", el).children;
-        bar.style.left = lo.style.left = at(s.lo);
+        bar.style.left = lo.style.left = pos(s.lo);
         bar.style.width = (s.hi - s.lo) / 11000 + "%";
-        hi.style.left = at(s.hi);
-        mark.style.left = at(avg);
+        hi.style.left = pos(s.hi);
+        mark.style.left = pos(avg);
         lo.textContent = short(s.lo);
         hi.textContent = short(s.hi);
         mark.firstElementChild.textContent = "Average " + short(avg);
@@ -115,15 +172,18 @@
   const list = $("#list");
   if (list) {
     let want = "all";
+    const city = $("#city"), side = $("#side"), from = new URLSearchParams(location.search);
+    city.insertAdjacentHTML("beforeend", Object.keys(cities).sort().map(c => `<option>${esc(c)}</option>`).join(""));
+    if (cities[from.get("city")]) city.value = from.get("city");
+    if (["buyer", "seller"].includes(from.get("side"))) side.value = from.get("side");
     const draw = () => {
       const by = $("#sort").value;
-      const rows = homes.filter(h => want === "all" || h.status === want).sort((a, b) =>
-        by === "low" ? a.price - b.price : by === "high" ? b.price - a.price :
-        (b.sold || "9999").localeCompare(a.sold || "9999"));
+      const rows = homes.filter(h => (want === "all" || h.status === want) && (!city.value || h.city === city.value) && (!side.value || h.side === side.value)).sort((a, b) =>
+        by === "low" ? a.price - b.price : by === "high" ? b.price - a.price : newestFirst(a, b));
       const bare = rows.filter(h => !h.photo);
       $("#more").hidden = !bare.length;
       $("#rows").innerHTML = bare.map(row).join("");
-      list.innerHTML = rows.filter(h => h.photo).map(h => card(h, "(max-width:760px) 92vw, 400px")).join("") || `<p class="none">Nothing for sale here right now. <a href="index.html#contact">Tell Holly what you're looking for.</a></p>`;
+      list.innerHTML = rows.filter(h => h.photo).map(h => card(h, sizes)).join("") || `<p class="none">Nothing here matches right now. <a href="index.html#contact">Tell Holly what you're looking for.</a></p>`;
       $("#count").textContent = `${rows.length} home${rows.length === 1 ? "" : "s"} shown`;
       $$(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === want));
     };
@@ -132,64 +192,69 @@
       b.textContent += ` (${n})`;
       b.addEventListener("click", () => { want = b.dataset.show; draw(); });
     });
-    $("#sort").addEventListener("change", draw);
+    for (const el of [city, side, $("#sort")]) el.addEventListener("change", draw);
     draw();
     if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }
 
-  /* contact: writes the message, then hands it to the visitor's own mail or text app */
-  const form = $("#ask");
+  /* forms: write the message, then hand it to the visitor's own mail or text app */
+  const form = $("form.ask");
   if (form) {
-    const f = form.elements, name = f["name"], status = $(".status", form);
-    const fillHome = id => {
-      const h = homes.find(x => x.id === id);
-      if (!h) return;
-      f.goal.value = "buy";
-      f.message.value = h.status === "active" ? `I'd like to know more about ${place(h)}.` : `I'm looking for something like ${place(h)}.`;
-    };
-    const fillArea = a => { f.area.value = a; };
-    const q = new URLSearchParams(location.search);
-    if (q.has("home")) {
-      fillHome(q.get("home"));
+    const f = form.elements, name = f["name"], status = $(".status", form), selling = form.id === "value";
+    if (!selling) {
+      const fillHome = id => {
+        const h = homes.find(x => x.id === id);
+        if (!h) return;
+        f.goal.value = "buy";
+        f.message.value = h.status === "active" ? `I'd like to know more about ${place(h)}.` : `I'm looking for something like ${place(h)}.`;
+      };
+      const q = new URLSearchParams(location.search);
+      if (["buy", "sell", "both"].includes(q.get("goal"))) f.goal.value = q.get("goal");
+      if (q.has("note")) f.message.value = q.get("note").slice(0, 300);
+      if (q.has("home")) fillHome(q.get("home"));
       // The sections above are filled in by script, so land on the form after they have their height.
-      requestAnimationFrame(() => $("#contact").scrollIntoView({ behavior: "instant" }));
+      if (q.size && location.hash === "#contact") requestAnimationFrame(() => $("#contact").scrollIntoView({ behavior: "instant" }));
+      document.addEventListener("click", e => {
+        const a = e.target.closest("[data-area],a[href^='index.html?home=']");
+        if (!a) return;
+        e.preventDefault();
+        if ("area" in a.dataset) f.area.value = a.dataset.area;
+        else fillHome(new URL(a.href).searchParams.get("home"));
+        $("#contact").scrollIntoView();
+        name.focus({ preventScroll: true });
+      });
     }
-    document.addEventListener("click", e => {
-      const a = e.target.closest("[data-area],[data-home],a[href^='index.html?home=']");
-      if (!a) return;
-      e.preventDefault();
-      if ("area" in a.dataset) fillArea(a.dataset.area);
-      else fillHome(new URL(a.href).searchParams.get("home"));
-      $("#contact").scrollIntoView();
-      name.focus({ preventScroll: true });
-    });
     const goals = { buy: "buying a home", sell: "selling a home", both: "buying and selling" };
+    const val = k => f[k].value.trim();
     const compose = () => [
-      `Hi Holly, this is ${name.value.trim()}. I'm interested in ${goals[f.goal.value]}${f.area.value.trim() ? " in " + f.area.value.trim() : ""}.`,
-      f.when.value && `Timeline: ${f.when.value}.`,
-      f.message.value.trim()
+      `Hi Holly, this is ${val("name")}. ` + (selling ? `What could my home at ${val("address")} sell for?` : `I'm interested in ${goals[f.goal.value]}${val("area") ? " in " + val("area") : ""}.`),
+      selling && `Type: ${val("type")}.`,
+      val("when") && `Timeline: ${val("when")}.`,
+      val("message")
     ].filter(Boolean).join("\n\n");
-    const check = () => {
-      const bad = !name.value.trim();
-      name.setAttribute("aria-invalid", bad);
-      $("#name-err").hidden = !bad;
-      if (bad) { status.textContent = ""; name.focus(); }
-      return !bad;
+    const need = $$("[required]", form);
+    const mark = el => {
+      const bad = !el.value.trim();
+      el.toggleAttribute("aria-invalid", bad);
+      if (bad) el.setAttribute("aria-invalid", "true");
+      $(`#${el.id}-err`).hidden = !bad;
+      return bad;
     };
-    name.addEventListener("input", () => { if (name.value.trim()) { name.removeAttribute("aria-invalid"); $("#name-err").hidden = true; } });
+    need.forEach(el => el.addEventListener("input", () => el.value.trim() && mark(el)));
     form.addEventListener("submit", async e => {
       e.preventDefault();
-      if (!check()) return;
+      const bad = need.filter(mark);
+      if (bad.length) { status.textContent = ""; bad[0].focus(); return; }
       const text = compose(), how = e.submitter?.value || "email";
       if (how === "copy") {
         try { await navigator.clipboard.writeText(text); status.textContent = "Copied. Paste it into any message to Holly."; }
         catch { status.textContent = "Your browser blocked copying. Use the email or text button instead."; }
         return;
       }
-      status.textContent = how === "text" ? "Opening your messages app. Press send there to finish." : "Opening your email app. Press send there to finish.";
+      status.textContent = `Opening your ${how === "text" ? "text" : "email"} app. Press send there to finish. If nothing opened, use Copy message.`;
       location.href = how === "text"
         ? "sms:+12538610187?&body=" + encodeURIComponent(text)
-        : `mailto:hollyrobinsonwarealtor@gmail.com?subject=${encodeURIComponent("Real estate inquiry from " + name.value.trim())}&body=${encodeURIComponent(text)}`;
+        : `mailto:hollyrobinsonwarealtor@gmail.com?subject=${encodeURIComponent((selling ? "Home value request from " : "Real estate inquiry from ") + val("name"))}&body=${encodeURIComponent(text)}`;
     });
   }
 }
