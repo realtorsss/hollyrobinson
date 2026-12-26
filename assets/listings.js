@@ -4,11 +4,20 @@
 // status: "active" or "sold". For a sold home, set sold: "YYYY-MM-DD".
 // photo:  file name in images/listings without the extension. Each photo needs
 //         two files: <photo>.webp (about 1350px wide) and <photo>-720.webp (720px wide).
+//
+// A home with no photo yet shows as a line under "More closed sales". Those need only
+// id, status, sold, side ("seller" or "buyer", whoever Holly represented), price and address.
+// Add beds, baths, sqft, photo and alt to turn one into a full card.
 window.LISTINGS = [
+  { id: "federal-way-280th", status: "sold", sold: "2026-12-10", side: "seller", price: 775000, street: "2396 S 280th Pl", city: "Federal Way", zip: "98003" },
+  { id: "bremerton-naval", status: "sold", sold: "2026-11-06", side: "buyer", price: 170000, street: "1588 Naval Ave #2", city: "Bremerton", zip: "98312" },
+  { id: "bremerton-faith", status: "sold", sold: "2026-09-21", side: "buyer", price: 733000, street: "3929 Faith Pl NW", city: "Bremerton", zip: "98312" },
+  { id: "tacoma-a-st", status: "sold", sold: "2026-08-13", side: "buyer", price: 1040000, street: "3637 A St", city: "Tacoma", zip: "98418" },
   {
     id: "federal-way-350th",
-    status: "active",
-    price: 545000,
+    status: "sold",
+    sold: "2026-08-31",
+    price: 530000,
     street: "1622 SW 350th St",
     city: "Federal Way",
     zip: "98023",

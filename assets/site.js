@@ -20,6 +20,8 @@
     <h3>${usd(h.price)}</h3><p class="addr">${esc(h.street)}<br>${esc(h.city)}, WA ${esc(h.zip)}</p>${spec(h)}
     <p class="links"><a href="${askUrl(h)}">${h.status === "active" ? "Ask about this home" : "Ask about homes like this"}</a><a href="${mapUrl(h)}" target="_blank" rel="noopener">Map</a></p></article>`;
 
+  const row = h => `<li><div><b>${esc(h.street)}</b>${esc(h.city)}, WA ${esc(h.zip)}</div><span>${h.side === "buyer" ? "Represented the buyer" : "Represented the seller"}</span><span>${day(h.sold)}</span><strong>${usd(h.price)}</strong></li>`;
+
   /* menu */
   const menu = $(".menu"), nav = $("#nav");
   const setMenu = open => { nav.classList.toggle("open", open); menu.setAttribute("aria-expanded", open); };
@@ -45,7 +47,7 @@
   box?.addEventListener("click", e => { if (e.target === box || e.target.closest("button")) box.close(); });
 
   /* featured home and payment estimate */
-  const feature = $("#feature"), active = homes.find(h => h.status === "active");
+  const feature = $("#feature"), active = homes.find(h => h.status === "active" && h.photo);
   if (feature && !active) $("#for-sale").remove();
   if (feature && active) {
     feature.innerHTML = `${photo(active, "(max-width:960px) 92vw, 720px")}
@@ -67,16 +69,16 @@
     calc();
   }
   const sold = $("#sold");
-  if (sold) sold.innerHTML = homes.filter(h => h.status === "sold").sort((a, b) => b.sold.localeCompare(a.sold)).slice(0, 3).map(h => card(h, "(max-width:760px) 92vw, 400px")).join("");
+  if (sold) sold.innerHTML = homes.filter(h => h.status === "sold" && h.photo).sort((a, b) => b.sold.localeCompare(a.sold)).slice(0, 3).map(h => card(h, "(max-width:760px) 92vw, 400px")).join("");
 
   /* closed sales */
   const deals = {
-    all: { seller: { n: 5, total: 2150000, lo: 330000, hi: 615000 }, buyer: { n: 6, total: 3706245, lo: 440000, hi: 850000 } },
-    year: { seller: { n: 3, total: 1155000, lo: 330000, hi: 415000 }, buyer: { n: 5, total: 3266245, lo: 440000, hi: 850000 } }
+    all: { seller: { n: 7, total: 3455000, lo: 330000, hi: 775000 }, buyer: { n: 9, total: 5649245, lo: 170000, hi: 1040000 } },
+    recent: { seller: { n: 2, total: 1305000, lo: 530000, hi: 775000 }, buyer: { n: 3, total: 1943000, lo: 170000, hi: 1040000 } }
   };
   const results = $("#results");
   if (results) {
-    const at = v => (v - 250000) / 700000 * 100 + "%";
+    const at = v => (v - 50000) / 1100000 * 100 + "%";
     const show = key => {
       const d = deals[key], n = d.seller.n + d.buyer.n, total = d.seller.total + d.buyer.total;
       $("#n").textContent = n;
@@ -87,7 +89,7 @@
         $("p", el).textContent = `${s.n} sales, ${usd(s.total)}`;
         const [bar, mark, lo, hi] = $(".track", el).children;
         bar.style.left = lo.style.left = at(s.lo);
-        bar.style.width = (s.hi - s.lo) / 7000 + "%";
+        bar.style.width = (s.hi - s.lo) / 11000 + "%";
         hi.style.left = at(s.hi);
         mark.style.left = at(avg);
         lo.textContent = short(s.lo);
@@ -109,7 +111,10 @@
       const rows = homes.filter(h => want === "all" || h.status === want).sort((a, b) =>
         by === "low" ? a.price - b.price : by === "high" ? b.price - a.price :
         (b.sold || "9999").localeCompare(a.sold || "9999"));
-      list.innerHTML = rows.map(h => card(h, "(max-width:1000px) 92vw, 610px")).join("") || `<p class="none">Nothing for sale here right now. <a href="index.html#contact">Tell Holly what you're looking for.</a></p>`;
+      const bare = rows.filter(h => !h.photo);
+      $("#more").hidden = !bare.length;
+      $("#rows").innerHTML = bare.map(row).join("");
+      list.innerHTML = rows.filter(h => h.photo).map(h => card(h, "(max-width:1000px) 92vw, 610px")).join("") || `<p class="none">Nothing for sale here right now. <a href="index.html#contact">Tell Holly what you're looking for.</a></p>`;
       $("#count").textContent = `${rows.length} home${rows.length === 1 ? "" : "s"} shown`;
       $$(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === want));
     };
